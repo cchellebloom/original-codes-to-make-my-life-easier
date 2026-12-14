@@ -429,3 +429,20 @@ if __name__ == "__main__":
 
     process_alignments(args)
 
+
+
+#################################################################################### Usage examples:
+## based on original criteria (defaults)
+#python findchimera.py aligned_name.bam aligned_chimera.tsv
+## require min dist of 100bp
+#python findchimera.py aligned_name.bam aligned_chimera.tsv --min-distance 100
+## exclude all overlapping alignments
+#python findchimera.py aligned_name.bam aligned_chimera.tsv --exclude-overlap
+## require at least 20bp of separation between aligned intervals
+#python findchimera.py aligned_name.bam aligned_chimera.tsv --min-gap 20
+## exclude all interchromosomal interactions
+#python findchimera.py aligned_name.bam aligned_chimera.tsv --exclude-trans
+## change the distance metric. the below uses the strand-aware 5' genomic positions instead of the SAM POS coords for both distance thresholds:
+#python findchimera.py aligned_name.bam aligned_chimera.tsv --distance-metric 5prime
+## multiple parameters
+#python findchimera.py aligned_name.bam aligned_chimera.tsv --distance 2000 --min-distance 100 --min-gap 1 --mapq 20

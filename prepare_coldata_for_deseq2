@@ -1,0 +1,24 @@
+################################################## this function prepares the 'coldata' required for DESeq2. Paired with generate_pseudobulk_multi_ident, it takes the bulk dataframe count matrix (e.g. "bulk_df") from that result and parses the names/groupings, which I have split by a triple underscore (although you can change that if desired), and creates the coldata from it.
+
+prepare_coldata_for_deseq2 <- function(bulk_df, split_delim = "___", group_column_name = "condition") {
+    sample_names <- colnames(bulk_df)
+    condition_values <- sapply(strsplit(sample_names, split_delim), `[`, 1)  # split col names on the delimiter and take the first ident.
+    # construct coldata df
+    coldata <- data.frame(
+        sample = sample_names,                           #this one keeps triple underscore but that's kind of ugly
+        #sample = gsub(split_delim, "_", sample_names),    #use this one to remove the triple undercsore and replace it with a single underscore afterward. but hten it won't match the original matrix column names.
+        condition = condition_values,
+        row.names = "sample",
+        stringsAsFactors = FALSE
+    )
+    #coldata[[group_column_name]] <- factor(condition_values)
+    coldata$condition <- as.factor(coldata$condition)
+    return(coldata)
+}
+
+####### usage:
+#coldata <- prepare_coldata_for_deseq2(bulk_df)
+
+#### check with these:
+#all(rownames(coldata) %in% colnames(bulk_df))   # should return TRUE
+#all(rownames(coldata) == colnames(bulk_df))     # should return TRUE

@@ -1,0 +1,45 @@
+################################################## I have had the need to generate pseudobulk matrices from my single-cell seurat objects to be used with DESeq2. This requires grouping cells by multiple metadata identities, including both by sample and by cell type or other annotation. This function saves the trouble of repeating many code blocks to extract each cell type/ grouping. Simply specify the two annotations to group cell, e.g. orig.ident and celltype, and it will generate pseudobulk matrices by these groupings.
+############### pair this with prepare_coldata_for_deseq2 function to generate your coldata for DESeq2, without having to type it manually.
+
+########################
+########################
+######################## this version handles seurat v5 'layers' when counts aren't present where they should be
+
+generate_pseudobulk_multi_ident <- function(scrna_object, metadata_columns) {
+    # make sure the metadata columns do exist
+    if (!all(metadata_columns %in% colnames(scrna_object@meta.data))) {
+        stop("Are you crazy? No such column. Seek help.")
+    }
+    # handle seurat v5 assays with multiple count layers
+    if (inherits(scrna_object[["RNA"]], "Assay5")) {
+        count_layers <- Layers(scrna_object[["RNA"]], search = "^counts(\\.|$)")
+        if (length(count_layers) > 1) {
+            scrna_object <- JoinLayers(scrna_object, assay = "RNA")
+        }
+    }
+    combined_metadata <- apply(scrna_object@meta.data[, metadata_columns, drop = FALSE], 1, paste, collapse = "___")
+    cluster_names <- levels(as.factor(combined_metadata))
+    bulk_exp_list <- list()
+    # extract counts matrix (compatible with Seurat v4 and v5)
+    counts_matrix <- GetAssayData(scrna_object, assay = "RNA", layer = "counts")
+    # loop through each unique combination of metadata
+    for (cluster_name in cluster_names) {
+        cluster_table <- scrna_object@meta.data[combined_metadata == cluster_name, ]
+        barcodes <- row.names(cluster_table)
+        cluster_matrix <- counts_matrix[, barcodes, drop = FALSE]
+        gene_names <- rownames(cluster_matrix)
+        cluster_matrix <- as.matrix(cluster_matrix)
+        bulk_exp <- rowSums(cluster_matrix)
+        bulk_exp <- matrix(bulk_exp, ncol = 1)
+        colnames(bulk_exp) <- cluster_name
+        rownames(bulk_exp) <- gene_names
+        bulk_exp_list[[paste0("", cluster_name)]] <- bulk_exp
+    }
+    bulk_df <- do.call(cbind, bulk_exp_list)
+    return(list(bulk_exp_list = bulk_exp_list, bulk_df = bulk_df))
+}
+
+############ usage:
+#result <- generate_pseudobulk_multi_ident(seurat_obj, c("celltype","orig.ident"))     #can specify one or more metadata columns
+#bulk_exp_list <- result$bulk_exp_list
+#bulk_df <- result$bulk_df                                                             # here is the bulk count matrix dataframe
